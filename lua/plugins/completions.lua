@@ -42,8 +42,76 @@ return {
 		sources = {
 			default = { "lsp", "path", "snippets", "buffer" },
 			min_keyword_length = 2,
+			per_filetype = {
+				r = { inherit_defaults = true, "rpath" },
+				rmd = { inherit_defaults = true, "rpath" },
+				quarto = { inherit_defaults = true, "rpath" },
+			},
 			providers = {
+				rpath = {
+					-- Completes bare relative paths in strings ("data/fi), which blink's
+					-- built-in path source skips (it only handles ./ ../ ~/ and /).
+					name = "RPath",
+					module = "blink.cmp.sources.path",
+					min_keyword_length = 0,
+					score_offset = 3,
+					override = {
+						get_trigger_characters = function()
+							return { '"', "'", "/" }
+						end,
+						-- The built-in resolve reads item.data.full_path (for previews), which our items lack
+						resolve = function(_, item, callback)
+							callback(item)
+						end,
+						get_completions = function(_, context, callback)
+							local empty = { is_incomplete_forward = false, is_incomplete_backward = false, items = {} }
+							local before = context.line:sub(1, context.cursor[2])
+							-- Text typed since the last unclosed quote
+							local typed = before:match("[\"']([^\"']*)$")
+							-- Absolute, ./, ../ and ~/ are handled by the built-in path source
+							if not typed or typed:match("^[./~]") then
+								return callback(empty)
+							end
+
+							local subdir = typed:match("^(.*/)") or ""
+							local partial = typed:sub(#subdir + 1)
+							local dir = vim.fn.getcwd() .. "/" .. subdir
+							local show_hidden = partial:sub(1, 1) == "."
+
+							local handle = vim.uv.fs_scandir(dir)
+							if not handle then
+								return callback(empty)
+							end
+
+							local kinds = require("blink.cmp.types").CompletionItemKind
+							local items = {}
+							while true do
+								local name, ftype = vim.uv.fs_scandir_next(handle)
+								if not name then
+									break
+								end
+								if show_hidden or name:sub(1, 1) ~= "." then
+									if ftype == "link" then
+										local stat = vim.uv.fs_stat(dir .. name)
+										ftype = stat and stat.type or "file"
+									end
+									local is_dir = ftype == "directory"
+									local label = name .. (is_dir and "/" or "")
+									table.insert(items, {
+										label = label,
+										insertText = label,
+										kind = is_dir and kinds.Folder or kinds.File,
+									})
+								end
+							end
+							callback({ is_incomplete_forward = false, is_incomplete_backward = false, items = items })
+						end,
+					},
+				},
 				path = {
+					-- Paths must complete right after `/`, `./` or an opening quote,
+					-- when the keyword is still empty (e.g. in R strings).
+					min_keyword_length = 0,
 					opts = {
 						get_cwd = function(_)
 							return vim.fn.getcwd()
