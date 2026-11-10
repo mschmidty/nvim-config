@@ -30,6 +30,14 @@ vim.api.nvim_create_autocmd("FileType", {
 	end,
 })
 
+-- wrap long lines by default in markdown, rmarkdown, and quarto
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = { "markdown", "quarto", "rmd" },
+	callback = function()
+		vim.opt_local.wrap = true
+	end,
+})
+
 vim.filetype.add({
 	extension = {
 		stan = "stan",
