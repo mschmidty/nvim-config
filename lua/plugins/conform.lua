@@ -22,6 +22,16 @@ return {
 				async = false,
 				timeout_ms = 3000,
 			},
+			formatters = {
+				prettier = {
+					prepend_args = function(_, ctx)
+						if vim.bo[ctx.buf].filetype == "quarto" then
+							return { "--parser", "markdown", "--prose-wrap", "preserve" }
+						end
+						return {}
+					end,
+				},
+			},
 		})
 		vim.keymap.set({ "n", "v" }, "<leader>mp", function()
 			conform.format({

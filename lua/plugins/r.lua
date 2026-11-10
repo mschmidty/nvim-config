@@ -87,6 +87,7 @@ return {
 			end
 			require("r").setup(opts)
 			vim.g.rout_follow_colorscheme = true
+			vim.g.r_indent_align_args = 0
 		end,
 		lazy = false,
 	},
