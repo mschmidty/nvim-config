@@ -5,6 +5,34 @@ return {
 			-- Create a table with the options to be passed to setup()
 			local opts = {
 				R_args = { "--quiet", "--no-save" },
+				-- Functions whose first argument is a data.frame, so their args complete
+				-- column names. Defaults are only select/rename/mutate/filter.
+				r_ls = {
+					fun_data_1 = {
+						"select", "rename", "mutate", "filter", "transmute", "summarise", "summarize",
+						"arrange", "group_by", "ungroup", "count", "distinct", "pull", "relocate",
+						"slice_max", "slice_min", "drop_na", "pivot_longer", "pivot_wider",
+					},
+					-- Functions nested inside a data-frame function's arguments, e.g.
+					-- mutate(df, x = as.numeric(<columns>)). Keys are the outer functions.
+					-- Keeps the defaults (ggplot/aes, with/*).
+					fun_data_2 = (function()
+						local as_funs = {
+							"as.numeric", "as.character", "as.integer", "as.double", "as.factor",
+							"as.logical", "as.Date", "as.POSIXct", "as.vector", "as.list",
+							"is.na", "is.nan", "is.finite", "is.null", "is.numeric", "is.character",
+							"is.factor", "is.logical",
+						}
+						local fd2 = { ggplot = { "aes" }, with = { "*" } }
+						for _, outer in ipairs({
+							"mutate", "transmute", "filter", "summarise", "summarize",
+							"arrange", "group_by", "count", "distinct",
+						}) do
+							fd2[outer] = as_funs
+						end
+						return fd2
+					end)(),
+				},
 				-- Below is for windows work maching only, should figure out how to only apply on windows.
 				hook = {
 					on_filetype = function()
