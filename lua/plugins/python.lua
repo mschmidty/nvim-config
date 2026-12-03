@@ -32,18 +32,31 @@ return {
 					-- Use a vertical split for the REPL
 					repl_definition = {
 						python = {
-							command = { "ipython", "--no-autoindent", "--matplotlib=qt" }, -- IPython is crucial (see below)
+							command = { "uv", "run", "ipython", "--no-autoindent" }, -- IPython is crucial (see below)
 						},
 					},
-					repl_open_cmd = require("iron.view").split.vertical.botright(0.4),
+					repl_open_cmd = require("iron.view").split.vertical.botright("40%"),
 				},
 				keymaps = {
-					send_motion = "<leader>sc",
-					visual_send = "<leader>sc",
-					send_file = "<leader>sf",
-					send_line = "<leader>sl",
+					toggle_repl = "<leader>rr", -- Open/close REPL
+					restart_repl = "<leader>rR", -- Restart REPL
+					send_file = "<leader>sf", -- Send entire script
+					visual_send = "<leader>sc", -- Send visual selection
+					send_line = "<leader>sl", -- Send current line
+					interrupt = "<leader>s<space>", -- Ctrl-C
+					clear = "<leader>cl", -- Clear REPL
+					exit = "<leader>sq", -- Exit REPL
 				},
+				ignore_blank_lines = true,
 			})
+			vim.keymap.set("n", "<leader>sr", function()
+				vim.cmd("write")
+				local file = vim.fn.expand("%:p")
+				local iron = require("iron.core")
+				iron.send(nil, { "%reset -f" })
+				iron.send(nil, { "%clear" })
+				iron.send(nil, { "%run " .. vim.fn.shellescape(file) })
+			end, { desc = "Reset, clear, and run current file in IPython" })
 		end,
 	},
 }
